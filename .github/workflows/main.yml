@@ -1,0 +1,52 @@
+
+name: Build McFriend AI Addon
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Extract project archive
+        run: |
+          unzip -q mcfriend-ai-addon-v0.8.1-cloudbuild.zip -d source
+
+      - name: Build addon
+        working-directory: source/mcfriend-ai-addon-v08/project
+        run: gradle --no-daemon clean build
+
+      - name: Prepare JAR
+        run: |
+          mkdir -p output
+          find source/mcfriend-ai-addon-v08/project/build/libs \
+            -maxdepth 1 -type f -name '*.jar' \
+            ! -name '*-sources.jar' \
+            -exec cp {} output/ \;
+
+      - name: Upload compiled addon
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcfriend-ai-addon-jars
+          path: output/*.jar
+          if-no-files-found: error
+          retention-days: 7
+          
