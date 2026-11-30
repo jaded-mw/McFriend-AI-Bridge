@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 8.10.2
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
@@ -30,23 +30,20 @@ jobs:
         run: |
           unzip -q mcfriend-ai-addon-v0.8.1-cloudbuild.zip -d source
 
+      - name: Fix Fabric Loom version
+        run: |
+          sed -i "s/1\.9\.5/1.9.2/g" source/mcfriend-ai-addon-v08/project/build.gradle
+          sed -i "s/1\.9\.5/1.9.2/g" source/mcfriend-ai-addon-v08/project/gradle.properties
+
       - name: Build addon
         working-directory: source/mcfriend-ai-addon-v08/project
         run: gradle --no-daemon clean build
-
-      - name: Prepare JAR
-        run: |
-          mkdir -p output
-          find source/mcfriend-ai-addon-v08/project/build/libs \
-            -maxdepth 1 -type f -name '*.jar' \
-            ! -name '*-sources.jar' \
-            -exec cp {} output/ \;
 
       - name: Upload compiled addon
         uses: actions/upload-artifact@v4
         with:
           name: mcfriend-ai-addon-jars
-          path: output/*.jar
+          path: source/mcfriend-ai-addon-v08/project/build/libs/*.jar
           if-no-files-found: error
           retention-days: 7
           
